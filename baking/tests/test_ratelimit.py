@@ -85,6 +85,29 @@ def test_client_ip_falls_back_to_remote_addr(context):
     assert ratelimit.client_ip(request) == '192.0.2.1'
 
 
+# Client key
+
+@pytest.mark.parametrize('ip, expected', [
+    ('203.0.113.7', '203.0.113.7'),
+    ('2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'),
+    ('2001:DB8:1:2::1', '2001:db8:1:2::/64'),
+    ('2001:db8:1:3::1', '2001:db8:1:3::/64'),
+    ('::ffff:203.0.113.7', '203.0.113.7'),
+    ('fe80::1%eth0', 'fe80::/64'),
+    ('not an address', 'not an address'),
+])
+def test_client_key(ip, expected):
+    assert ratelimit.client_key(ip) == expected
+
+
+def test_ipv6_addresses_of_one_network_share_the_limit(table):
+    def limited(ip):
+        return ratelimit.is_rate_limited(table, ip, 'shares', [(2, 60)], now=NOW)
+
+    assert [limited(f'2001:db8::{i}') for i in range(1, 4)] == [False, False, True]
+    assert limited('2001:db8:0:1::1') is False
+
+
 # Windows
 
 def test_limit_per_window(table):

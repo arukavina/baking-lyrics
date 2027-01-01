@@ -287,6 +287,9 @@ class DynamoRepository(Repository):
 
     def page_songs(self, page, per_page):
         skip = (max(page, 1) - 1) * per_page
+        total = self._total('songs')
+        if skip and skip >= total:
+            return [], total  # past the end: do not read the whole catalog to find nothing
         kwargs = {'IndexName': schema.BY_ENTITY_INDEX, 'KeyConditionExpression': Key('entity').eq('SONG')}
         items = []
         while len(items) < skip + per_page:
@@ -295,7 +298,7 @@ class DynamoRepository(Repository):
             if 'LastEvaluatedKey' not in response:
                 break
             kwargs['ExclusiveStartKey'] = response['LastEvaluatedKey']
-        return [self._song(item) for item in items[skip:skip + per_page]], self._total('songs')
+        return [self._song(item) for item in items[skip:skip + per_page]], total
 
     def _page_by_id_desc(self, entity, sequence, page, per_page):
         """Items of `entity` in the generated table with ids in the page's range, highest id first."""

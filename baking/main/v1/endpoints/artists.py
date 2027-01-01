@@ -116,7 +116,7 @@ class ArtistsArchiveCollection(Resource):
             else:
                 start_date = datetime(year, 1, 1)
                 end_date = datetime(year + 1, 1, 1)
-        except ValueError:
+        except (ValueError, OverflowError):  # OverflowError: past the year 9999
             abort(400, 'Invalid date.')
 
         artists = [a for a in get_repository().list_artists()
