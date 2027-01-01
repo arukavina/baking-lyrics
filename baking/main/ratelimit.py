@@ -2,8 +2,9 @@
 Per client fixed window rate limiting stored in DynamoDB (``{prefix}-ratelimit``), so the limit holds across
 Lambda instances and gunicorn workers.
 
-Each window is one item keyed ``<ip>#<route>#<window seconds>#<window number>`` whose counter is bumped with a
-conditional ADD that fails once the limit is reached; the item expires through the table TTL (``ttl``).
+Each window is one item keyed ``<client>#<route>#<window seconds>#<window number>`` (client: see client_key)
+whose counter is bumped with a conditional ADD that fails once the limit is reached; the item expires through the
+table TTL (``ttl``).
 Any DynamoDB failure (missing table, credentials, outage) is logged and treated as "not limited": a limiter
 outage must never take the API down.
 
@@ -11,6 +12,7 @@ Limits use the "10 per minute;100 per day" format (units: second, minute, hour, 
 """
 
 # Generic
+import ipaddress
 import json
 import logging
 import re
@@ -68,6 +70,23 @@ def client_ip(request):
     return request.remote_addr
 
 
+def client_key(ip):
+    """
+    What the limits count for an address: an IPv4 address itself, but the /64 network of an IPv6 one, because a
+    single client usually holds a whole /64 and could otherwise use a new address per request. IPv4 addresses
+    mapped to IPv6 count as IPv4, and anything that is not an address is used as it is.
+    """
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if address.version == 4:
+        return str(address)
+    if address.ipv4_mapped:
+        return str(address.ipv4_mapped)
+    return str(ipaddress.ip_network((int(address) >> 64 << 64, 64)))
+
+
 def _hit(table, key, limit, window_seconds, now):
     """Counts one request in the window. Returns True when the limit was already reached."""
     window = int(now) // window_seconds
@@ -103,7 +122,7 @@ def is_rate_limited(table, ip, route, limits, now=None):
     now = time.time() if now is None else now
     try:
         for limit, window_seconds in sorted(limits, key=lambda item: item[1]):
-            if _hit(table, f'{ip}#{route}', limit, window_seconds, now):
+            if _hit(table, f'{client_key(ip)}#{route}', limit, window_seconds, now):
                 return True
     except Exception:  # fail open
         logger.warning('Rate limit check failed for %s/%s', ip, route, exc_info=True)

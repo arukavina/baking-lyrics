@@ -186,7 +186,7 @@ def test_artist_archive_paginates(app_repo, client):
     assert len(response.json['items']) == 1
 
 
-@pytest.mark.parametrize('path', ['2000/13/', '2000/02/30/', '2000/01/32/'])
+@pytest.mark.parametrize('path', ['2000/13/', '2000/02/30/', '2000/01/32/', '9999/', '9999/12/31/'])
 def test_artist_archive_invalid_date_is_400(client, path):
     assert client.get(f'/api/v1/artists/archive/{path}').status_code == 400
 

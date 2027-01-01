@@ -132,7 +132,7 @@ Artist pictures:
 
 - Start the API: `uv run flask --app baking.manage run --port 9090`
 - Open the Swagger UI at http://localhost:9090/api/v1/
-- Shares are limited to 10 per minute and 100 per day per client (`SHARE_RATE_LIMIT`), counted in the ratelimit table so the limit holds across processes; the client is the source IP of the Function URL request, else the left-most `X-Forwarded-For` address.
+- Shares are limited to 10 per minute and 100 per day per client (`SHARE_RATE_LIMIT`), counted in the ratelimit table so the limit holds across processes; the client is the source IP of the Function URL request, else the left-most `X-Forwarded-For` address. IPv6 clients are counted by their /64 network.
 - Generations are limited the same way to 5 per minute and 50 per day per client (`GENERATION_RATE_LIMIT`), one budget shared by the two song generation routes and the title generation route. Only valid requests count (an unknown artist or song is rejected first), and a client over the limit gets `429` with `{"message": "Too many generations from this address, try again later."}`.
 - Both limits are off in the testing config (`RATELIMIT_ENABLED = False`).
 - The catalog is read only through the API: genres, artists and songs change only by seeding.

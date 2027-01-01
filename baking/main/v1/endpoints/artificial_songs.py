@@ -185,7 +185,8 @@ class ArtificialSongSeedGenerator(Resource):
         """
         Returns a generated song for the lang, seed and artist_id limited to number_words
         """
-        logger.info(f'[{inspect.stack()[0][3]}] - (lang: {lang})::(number_words: {number_words})::(artist_id:{artist_id})')
+        logger.info('[%s] - (lang: %r)::(number_words: %s)::(artist_id:%s)', inspect.stack()[0][3], lang, number_words,
+                    artist_id)
 
         if lang != 'en':
             abort(501, 'Artificial Songs can only be generated in english')
@@ -202,8 +203,9 @@ class ArtificialSongSeedGenerator(Resource):
             lyrics, title, model = generate_song(artist, seed, number_words)
 
             return save_generated_song(title, lyrics, model, artist)
-        except ValueError as e:
-            abort(500, f"Internal Server Error: {e}")
+        except ValueError:
+            logger.exception('Could not generate a song for artist %s', artist_id)
+            abort(500, 'Internal server error.')
 
 
 @ns.route('/generate/<lang>/words/<int:number_words>/artist/<int:artist_id>/',
@@ -222,7 +224,8 @@ class ArtificialSongGenerator(Resource):
         """
         Returns a generated song for the lang and artist_id limited to number_words
         """
-        logger.info(f'[{inspect.stack()[0][3]}] - (lang: {lang})::(number_words: {number_words})::(artist_id:{artist_id})')
+        logger.info('[%s] - (lang: %r)::(number_words: %s)::(artist_id:%s)', inspect.stack()[0][3], lang, number_words,
+                    artist_id)
 
         if lang != 'en':
             abort(501, 'Artificial Songs can only be generated in english')
@@ -234,5 +237,6 @@ class ArtificialSongGenerator(Resource):
             lyrics, title, model = generate_song(artist, '', number_words)
 
             return save_generated_song(title, lyrics, model, artist)
-        except ValueError as e:
-            abort(500, f"Internal Server Error: {e}")
+        except ValueError:
+            logger.exception('Could not generate a song for artist %s', artist_id)
+            abort(500, 'Internal server error.')

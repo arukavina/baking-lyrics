@@ -1,7 +1,7 @@
 # Generic
 import logging
 
-from flask import current_app, render_template
+from flask import current_app
 
 # Libs
 from flask_restx import Resource, abort
@@ -16,16 +16,6 @@ logger = logging.getLogger('baking-api')
 TOP_ARTISTS_LIMIT = 3
 
 ns = api.namespace('general', description='General API operations')
-
-
-@ns.route('/')
-class Index(Resource):
-
-    def get(self):
-        """
-        Returns Index file for API
-        """
-        return render_template("index.html")
 
 
 @ns.route('/random')

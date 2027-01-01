@@ -11,7 +11,7 @@ BAKING_TABLE_PREFIX, default ``baking-lyrics``):
 - ``shares``: one item per share, pk ``SONG#<artificial song id>``, sk ``<created_at>#<uuid>``.
 - ``counters``: id sequences (pk ``SEQ``), totals (pk ``STATS``), generated songs per artist
   (pk ``ARTIST_GENERATED``) and shares per generated song (pk ``SONG_SHARES``), all with atomic ADD.
-- ``ratelimit``: fixed window counters, pk ``<ip>#<route>#<window>``, expired by TTL on ``ttl``.
+- ``ratelimit``: fixed window counters, pk ``<ip or IPv6 /64>#<route>#<window>``, expired by TTL on ``ttl``.
 """
 
 # Libs

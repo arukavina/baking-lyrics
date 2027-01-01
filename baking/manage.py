@@ -7,7 +7,7 @@ The app is built from the config file named by the APP_CONFIG_FILE environment v
 Usage:
     gunicorn baking.manage:app
     flask --app baking.manage run --port 9090      # development server (the historical port is 9090)
-    python -m baking.manage                        # same as `flask run` on 0.0.0.0:9090
+    python -m baking.manage                        # same as `flask run` on 127.0.0.1:9090
 
 Tests are run with pytest (`uv run pytest`).
 """
@@ -18,8 +18,11 @@ from baking.main import create_app
 app = create_app()
 
 
-def run(host='0.0.0.0', port=9090):
-    """Runs the development server (replacement for the old Flask-Script `run` command)."""
+def run(host='127.0.0.1', port=9090):
+    """
+    Runs the development server (replacement for the old Flask-Script `run` command). Local only by default: the
+    development config enables the Werkzeug debugger, which can run code and must not be reachable from the network.
+    """
     app.run(host=host,
             port=port,
             debug=app.config['DEBUG'],

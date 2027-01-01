@@ -121,6 +121,12 @@ def create_app(app_config_file=None, test_config=None):
     CORS(app, resources={r'/api/*': {'origins': app.config['ALLOWED_ORIGINS']}},
          methods=['GET', 'POST', 'OPTIONS'], allow_headers=['Content-Type'])
 
+    # Browsers must not guess a content type: lyrics hold whatever text the client sent as the seed
+    @app.after_request
+    def no_sniff(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        return response
+
     # Build info, resolved once and served by /general/version
     build = build_info.resolve_build_info(REPO_ROOT)
     app.config['BUILD_VERSION'] = build['version']

@@ -69,6 +69,18 @@ def test_song_list_reads_only_up_to_the_end_of_the_page(app_repo, client, monkey
     assert limits == [4]
 
 
+def test_song_list_past_the_end_does_not_read_the_catalog(app_repo, client, monkeypatch):
+    def query(**kwargs):
+        raise AssertionError('no query expected')
+
+    monkeypatch.setattr(app_repo.table('catalog'), 'query', query)
+
+    response = client.get('/api/v1/songs/?page=1000000&per_page=50')
+
+    assert response.status_code == 200
+    assert response.json == {'items': [], 'page': 1000000, 'pages': 1, 'per_page': 50, 'total': 6}
+
+
 def test_song_list_rejects_unsupported_per_page(client):
     assert client.get('/api/v1/songs/?per_page=1000').status_code == 400
 

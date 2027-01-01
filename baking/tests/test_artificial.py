@@ -6,6 +6,9 @@ and generation endpoints answer 503 after validating their inputs. With a fake g
 generated songs and titles are stored.
 """
 
+# Generic
+import logging
+
 # Libs
 import pytest
 
@@ -234,3 +237,37 @@ def test_artificial_song_shape(client):
                                             'cover': False, 'country': 'US',
                                             'formation_date': '1986-06-28T00:00:00', 'genre': 'Pop',
                                             'wiki_title': None, 'image_url': None}
+
+
+# Errors and logs
+
+GENERATE = '/api/v1/artificial_songs/generate/{}/words/5/artist/1/'
+GENERATE_SEED = '/api/v1/artificial_songs/generate/{}/seed/love/words/5/artist/1/'
+
+
+@pytest.mark.parametrize('url', [GENERATE, GENERATE_SEED])
+def test_generation_errors_do_not_leak_details(client, fake, monkeypatch, url):
+    def generate(**kwargs):
+        raise ValueError('secret internal detail')
+
+    monkeypatch.setattr(fake, 'generate', generate)
+
+    response = client.get(url.format('en'))
+
+    assert response.status_code == 500
+    assert response.json == {'message': 'Internal server error.'}
+
+
+@pytest.mark.parametrize('url', [GENERATE, GENERATE_SEED])
+def test_language_cannot_forge_log_lines(app, client, caplog, url):
+    logger = logging.getLogger('baking-api')
+    logger.addHandler(caplog.handler)
+    logger.setLevel(logging.INFO)
+    try:
+        assert client.get(url.format('xx%0AFORGED')).status_code == 501
+    finally:
+        logger.removeHandler(caplog.handler)
+
+    messages = [record.getMessage() for record in caplog.records if record.name == 'baking-api']
+    assert any('FORGED' in message for message in messages)
+    assert not any('\n' in message for message in messages)

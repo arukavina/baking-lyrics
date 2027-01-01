@@ -2,9 +2,6 @@
 /api/v1/general endpoints.
 """
 
-# Generic
-from pathlib import Path
-
 # Libs
 import pytest
 
@@ -43,12 +40,22 @@ def test_swagger_spec_is_served(client):
     assert '/artists/' in response.json['paths']
 
 
-def test_index(app, client):
-    if not (Path(app.template_folder) / 'index.html').is_file():
-        pytest.skip('Frontend not built: baking/static/index.html is missing')
+def test_index_is_gone(client):
+    assert client.get('/api/v1/general/').status_code == 404
 
-    assert client.get('/api/v1/general/').status_code == 200
 
+@pytest.mark.parametrize('url', ['/api/v1/general/ping', '/api/v1/', '/api/v1/songs/999'])
+def test_responses_forbid_content_type_sniffing(client, url):
+    assert client.get(url).headers['X-Content-Type-Options'] == 'nosniff'
+
+
+@pytest.mark.parametrize('asset, content_type', [('swagger-ui.css', 'text/css'),
+                                                 ('swagger-ui-bundle.js', 'text/javascript')])
+def test_swagger_ui_assets_have_the_type_nosniff_needs(client, asset, content_type):
+    response = client.get(f'/swaggerui/{asset}')
+
+    assert response.status_code == 200
+    assert response.mimetype == content_type
 
 
 @pytest.mark.parametrize('method, url', [
